@@ -1,0 +1,34 @@
+#!/bin/bash
+#
+# tauri-run: Launch any game or app via the Tauri Silicon Vulkan/Zink graphics pipeline.
+#
+
+set -e
+
+if [ $# -eq 0 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+    cat << 'EOF'
+Usage: tauri-run <executable> [arguments...]
+
+Runs a graphics application or OpenGL game directly on top of the
+Tauri Silicon Mesa Zink / Vulkan translation stack.
+
+Examples:
+  tauri-run ./MyVulkanGame
+  tauri-run /Applications/Blender.app/Contents/MacOS/Blender
+EOF
+    exit 0
+fi
+
+# Vulkan loader and ICD setup
+export VK_ICD_FILENAMES="/Library/GPUBundles/nvmtl/nvk_icd.json"
+export DYLD_FALLBACK_LIBRARY_PATH="/Library/GPUBundles/nvmtl:${DYLD_FALLBACK_LIBRARY_PATH:-}"
+
+# Mesa Zink OpenGL-over-Vulkan routing
+export MESA_LOADER_DRIVER_OVERRIDE="zink"
+export GALLIUM_DRIVER="zink"
+export LIBGL_ALWAYS_SOFTWARE="0"
+export MESA_GL_VERSION_OVERRIDE="4.6"
+export MESA_GLSL_VERSION_OVERRIDE="460"
+export MESA_SHADER_CACHE_DIR="/Library/Caches/nvmtl-mesa"
+
+exec "$@"
