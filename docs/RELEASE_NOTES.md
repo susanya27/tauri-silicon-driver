@@ -2,6 +2,8 @@
 
 We are thrilled to announce the first universal **Public Beta** of **Tauri Silicon Driver**, bringing modern NVIDIA graphics support to macOS 15 (Sequoia) and macOS 26 (Tahoe).
 
+Developed by **susanya29** ([@susanya29](https://github.com/susanya29)) and **GllevnP** ([@GllevnP](https://github.com/GllevnP)).
+
 ### 🌟 What's New in v2.0.0-beta1
 * **Universal Multi-Architecture Support:**
   * NVIDIA Turing (`sm_75`): GTX 1650, 1660, 1660 SUPER, 1660 Ti, RTX 2060, 2070, 2080
