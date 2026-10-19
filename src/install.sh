@@ -31,6 +31,15 @@ fatal() { printf "${RED}[x] %s${RESET}\n" "$*" >&2; exit 1; }
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PAYLOAD="$SCRIPT_DIR/payload"
 
+# If running directly from git repo rather than the DMG installer bundle, stage payload
+if [ ! -d "$PAYLOAD" ]; then
+    if [ -d "$SCRIPT_DIR/../kext" ]; then
+        log "Running directly from cloned source tree: staging build directories..."
+        mkdir -p "$PAYLOAD/GPUBundles" "$PAYLOAD/Extensions" "$PAYLOAD/Users_Shared/nvfw"
+        make -C "$SCRIPT_DIR/../kext" >/dev/null 2>&1 || true
+    fi
+fi
+
 # Check root permissions
 if [ "$(id -u)" -ne 0 ]; then
     fatal "Superuser privileges required. Re-run with: sudo bash $0"
