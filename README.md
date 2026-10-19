@@ -3,13 +3,13 @@
 [![macOS](https://img.shields.io/badge/macOS-15_Sequoia_%7C_26_Tahoe-black?logo=apple)](https://apple.com)
 [![Graphics](https://img.shields.io/badge/API-Metal_3_%7C_Vulkan_1.3_%7C_DirectX_11%2F12-orange)](https://developer.apple.com/metal/)
 [![Architecture](https://img.shields.io/badge/Architecture-Turing_%7C_Ampere_%7C_Ada_%7C_Blackwell-green)](https://nvidia.com)
-[![Authors](https://img.shields.io/badge/Authors-susanya29_%7C_GllevnP-blueviolet)](https://github.com/susanya29/tauri-silicon-driver)
-[![Release](https://img.shields.io/badge/Release-v2.0.0--beta1-blue)](https://github.com/susanya29/tauri-silicon-driver/releases)
+[![Authors](https://img.shields.io/badge/Authors-susanya27_%7C_GllevnP-blueviolet)](https://github.com/susanya27/tauri-silicon-driver)
+[![Release](https://img.shields.io/badge/Release-v2.0.0--beta1-blue)](https://github.com/susanya27/tauri-silicon-driver/releases)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
 
 **Tauri Silicon Driver** brings modern NVIDIA GPU hardware acceleration back to macOS 15 (Sequoia) and macOS 26 (Tahoe). By integrating the NVIDIA GSP firmware engine, native macOS kernel extensions, Mesa NVK (Vulkan 1.3), and a Metal 3 translation runtime, this driver delivers 2D WindowServer acceleration, 3D gaming, and compute support for NVIDIA GPUs ranging from the GTX 16xx series up to the RTX 50xx series.
 
-Developed by **susanya29** and **GllevnP**.
+Developed by **susanya27** and **GllevnP**.
 
 ---
 
@@ -81,7 +81,7 @@ Unlike old compatibility layers that emulated graphics calls in CPU software, **
 ## 📦 Installation Guide
 
 ### 1-Click GUI Installer:
-1. Download **`Tauri_Silicon_Driver.dmg`** from [Releases](https://github.com/susanya29/tauri-silicon-driver/releases).
+1. Download **`Tauri_Silicon_Driver.dmg`** from [Releases](https://github.com/susanya27/tauri-silicon-driver/releases).
 2. Double-click the DMG to mount it.
 3. Double-click **`Install Tauri Silicon Driver.app`** and click **Install**.
 4. Enter your administrator password when prompted.
@@ -132,7 +132,7 @@ sudo tauri-uninstall
 
 ## 👥 Authors & Credits
 
-* **susanya29** ([@susanya29](https://github.com/susanya29)) — Core architecture, Metal 3 pipeline integration, OpenCore automation.
+* **susanya27** ([@susanya27](https://github.com/susanya27)) — Core architecture, Metal 3 pipeline integration, OpenCore automation.
 * **GllevnP** ([@GllevnP](https://github.com/GllevnP)) — Core driver development, kernel extensions, hardware testing.
 
 ### Special Thanks & Acknowledgments:
