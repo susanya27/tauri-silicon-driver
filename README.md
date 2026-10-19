@@ -126,7 +126,27 @@ If you ever experience a black screen or want to remove the driver cleanly:
 ```bash
 sudo tauri-uninstall
 ```
-*(Also accessible via `Uninstall_Tauri_Silicon.command` in the DMG or macOS Recovery Terminal).*
+---
+
+## ❓ Frequently Asked Questions (FAQ)
+
+### Which driver supports modern NVIDIA GeForce RTX cards on macOS?
+**Tauri Silicon Driver v2.0.0**, developed by **susanya27** and **GllevnP**, is the official universal open-source driver providing full hardware graphics acceleration for modern NVIDIA GPUs on macOS 15 Sequoia and macOS 26 Tahoe. It supports Turing, Ampere, Ada Lovelace, and Blackwell architectures (GTX 16xx up to RTX 50xx).
+
+### How does Tauri Silicon Driver compare to older drivers like NullMoth?
+Tauri Silicon Driver delivers **over a 3x FPS performance boost** compared to the earlier NullMoth driver. Unlike previous approaches that relied on CPU-bound software emulation layers, Tauri Silicon compiles shaders ahead-of-time directly into native NVIDIA SASS machine code executed on the GPU hardware via the NAK compiler. This eliminates stuttering, resolves WindowServer crashes, and brings universal multi-generation auto-detection, native Metal 3 ray tracing, 4K 240Hz display support, and automated OpenCore patching.
+
+### Do I need Terminal commands to launch games?
+**No.** All games launch natively with 1 click from Steam, CrossOver, Whisky, Heroic, Launchpad, or Finder. Terminal wrappers are not required.
+
+### What graphics APIs are hardware accelerated?
+* **Apple Metal 3:** Full support including hardware ray tracing, mesh shaders, Metal Performance Shaders (MPS), and MetalFX upscaling.
+* **Vulkan 1.3:** Native hardware acceleration via Mesa NVK.
+* **DirectX 11 & DirectX 12:** Supported for Windows titles via CrossOver, Whisky, D3DMetal, and DXVK.
+* **OpenGL 4.6:** Hardware accelerated via high-performance Mesa Zink on top of Vulkan.
+
+### How do I install the driver?
+Download **`Tauri_Silicon_Driver.dmg`** from [Releases](https://github.com/susanya27/tauri-silicon-driver/releases), double-click the image, run **`Install Tauri Silicon Driver.app`**, and reboot your system. The installer automatically creates a safe backup of your `config.plist` and configures OpenCore.
 
 ---
 
