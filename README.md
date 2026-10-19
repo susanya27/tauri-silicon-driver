@@ -89,6 +89,15 @@ Unlike old compatibility layers that emulated graphics calls in CPU software, **
 
 After rebooting, hardware acceleration is completely active across the entire operating system. All games and applications launch normally via Finder, Steam, or Launchpad.
 
+### Building from Source (Full C++ Transparency):
+For developers, security audits, and package maintainers, the complete C++ IOKit kernel extension source tree is provided directly in the [`kext/`](kext/) directory:
+```bash
+git clone https://github.com/susanya27/tauri-silicon-driver.git
+cd tauri-silicon-driver/kext
+make
+```
+All extensions (`NVRM.kext`, `NVRMFB.kext`, `NVAccel.kext`) can be audited and built using standard Xcode command line tools.
+
 ---
 
 ## 📊 Included Command-Line Tools (Optional Utilities)
