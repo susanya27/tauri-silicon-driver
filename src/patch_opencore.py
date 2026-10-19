@@ -79,9 +79,25 @@ def warn(msg):
     print(f"[!] {msg}")
 
 def mount_efi_partitions():
-    """Mount all available EFI system partitions via diskutil."""
+    """Mount ONLY the primary internal boot drive EFI system partition, protecting USB rescue drives."""
     try:
-        raw = subprocess.check_output(["diskutil", "list"], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
+        # Identify the root boot device
+        root_info = subprocess.check_output(["diskutil", "info", "/"], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
+        boot_disk = None
+        for line in root_info.splitlines():
+            if "Part of Whole:" in line or "Device Identifier:" in line:
+                boot_disk = line.split(":")[-1].strip()
+                break
+
+        # Find the parent disk (e.g. disk0 from disk0s2)
+        parent_disk = "disk0"
+        if boot_disk:
+            import re
+            m = re.match(r"(disk\d+)", boot_disk)
+            if m:
+                parent_disk = m.group(1)
+
+        raw = subprocess.check_output(["diskutil", "list", parent_disk], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
     except Exception:
         return
 
@@ -90,6 +106,13 @@ def mount_efi_partitions():
             parts = line.strip().split()
             disk_id = parts[-1]
             if disk_id.startswith("disk"):
+                # Verify that it is an internal disk before mounting
+                try:
+                    info_out = subprocess.check_output(["diskutil", "info", disk_id], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
+                    if "Internal:" in info_out and "No" in info_out:
+                        continue # Skip external / USB rescue drives!
+                except Exception:
+                    pass
                 subprocess.run(["diskutil", "mount", disk_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def patch_plist(config_path, kexts_payload_dir=None, dry_run=False):

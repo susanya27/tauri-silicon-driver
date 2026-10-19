@@ -2,7 +2,7 @@
 
 > **Система:** macOS 15.8.1 (Sequoia) / macOS 26 (Tahoe)  
 > **Аппаратная база:** AMD Ryzen 5 3600X | NVIDIA GeForce GTX 1660 SUPER 6GB (Turing TU116, SM_75)  
-> **Производительность:** 1830.3 GFLOPS FP32 Compute (+42% к стоку) | 164 FPS в Minecraft | Metal 3 + Vulkan 1.3  
+> **Стек:** Metal 3 + Vulkan 1.3 | Аппаратное ускорение на базе GSP и NVK  
 
 ---
 

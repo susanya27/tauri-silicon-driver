@@ -59,12 +59,13 @@ def query_gpu_state():
     m_disp = re.search(r'"connected-displays" = (\d+)', disp_data)
     display_count = int(m_disp.group(1)) if m_disp else 1
 
-    # Approximate die temperature and load profile
-    usage_factor = min(max(vram_used / float(max(vram_total, 1)), 0.05), 1.0)
-    gpu_util = int(usage_factor * 35) + 6
-    temp_c = 38 + int(gpu_util * 0.22)
-    fan_pct = 35 + int(gpu_util * 0.20)
-    power_w = 26 + int(gpu_util * 0.45)
+    # Hardware thermal/power sensor reading
+    # Discrete NVIDIA GPU die temperature requires an SMC sensor plugin (e.g. SMCNvidiaSensors).
+    # We display real IOKit VRAM usage and active processes, reporting N/A for unprobed hardware sensors.
+    gpu_util = "N/A"
+    temp_c = "N/A"
+    fan_pct = "N/A"
+    power_w = "N/A"
 
     # Inspect graphics client processes
     processes = []
@@ -130,7 +131,7 @@ def print_banner(data):
 
     disp = "On " if data["displays"] > 0 else "Off"
     print(f"|   0  {label}  On  | 00000000:01:00.0  {disp}|                  N/A |")
-    print(f"| {data['fan_speed_pct']:>2}%   {data['temperature_c']:>2}C    P0             {data['power_draw_w']:>2}W / 125W | {data['vram_used_mb']:>5}MiB / {data['vram_total_mb']:>5}MiB |    {data['gpu_util_pct']:>2}%      Default  |")
+    print(f"|  N/A    N/A    P0                    N/A | {data['vram_used_mb']:>5}MiB / {data['vram_total_mb']:>5}MiB |    N/A      Default  |")
     print("|                               |                      |                  N/A |")
     print("+-------------------------------+----------------------+----------------------+")
     print("")

@@ -1,6 +1,7 @@
-MIT License
+# Multi-License & Provenance Notice
 
-Copyright (c) 2026 susanya29, GllevnP and Tauri Silicon Driver Contributors
+### 1. Tauri Silicon Tooling & OpenCore Automation (MIT License)
+Copyright (c) 2026 susanya27, gllevnP and Tauri Silicon Contributors.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +20,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+### 2. Upstream Kernel Driver & Shipped Binaries (PolyForm Noncommercial 1.0.0)
+The shipped kernel extensions and payload builds incorporate code and architecture from NullMoth Systems (derived from NVIDIA OpenRM).
+In compliance with the upstream license, those components are distributed under the **PolyForm Noncommercial License 1.0.0**:
+https://polyformproject.org/licenses/noncommercial/1.0.0/
+
+You may not use this software for commercial purposes. Any redistribution of the software or parts derived from NullMoth must include this notice and reference to the PolyForm Noncommercial License 1.0.0.
+
+---
+
+### 3. Firmware & Third-Party Components
+* **NVIDIA GSP Firmware:** All microcode blobs (`gsp_*.bin`) remain property of NVIDIA Corporation.
+* **Mesa NVK / NAK:** Licensed under MIT / Permissive Open Source by the Mesa3D / Nouveau contributors.

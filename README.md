@@ -11,9 +11,9 @@
 
 Developed by **susanya27** and **GllevnP**.
 
-> [!IMPORTANT]
-> **Project Disclaimer & Independence:**  
-> This project is an independent community development and is **not affiliated with, maintained by, or connected to the authors of the previous/legacy driver**. While it was developed using the architectural foundation and open-source concepts (NVIDIA GSP microcode, Mesa NVK, Nouveau) as a starting base, this codebase is an independent universal rewrite featuring multi-generation silicon support (`sm_75`–`sm_120`), dynamic hardware probing, and clean OpenCore integration.
+> [!NOTE]
+> **Project Provenance & Upstream Attribution:**  
+> Tauri Silicon Driver is a community packaging, distribution, and automation stack built on top of the **NullMoth Systems** graphics driver foundation and NVIDIA's open kernel modules. Our contributions provide universal 1-click DMG packaging, automated OpenCore bootloader configuration with safety backups, dynamic multi-architecture detection (`sm_75` to `sm_120`), and simplified deployment. Upstream kernel extensions are licensed under PolyForm Noncommercial 1.0.0 by NullMoth Systems (see [LICENSE](LICENSE)).
 
 ---
 
