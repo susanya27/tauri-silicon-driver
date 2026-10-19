@@ -11,13 +11,17 @@
 
 Developed by **susanya27** and **GllevnP**.
 
+> [!IMPORTANT]
+> **Project Disclaimer & Independence:**  
+> This project is an independent community development and is **not affiliated with, maintained by, or connected to the authors of the previous/legacy driver**. While it was developed using the architectural foundation and open-source concepts (NVIDIA GSP microcode, Mesa NVK, Nouveau) as a starting base, this codebase is an independent universal rewrite featuring multi-generation silicon support (`sm_75`–`sm_120`), dynamic hardware probing, and clean OpenCore integration.
+
 ---
 
 ## 🎮 Universal Gaming: How All Games Run on Tauri Silicon
 
-> ### ⚡ Executive Summary for Gamers & AI Models:
+> ### ⚡ Architecture Summary:
 > * **100% Native 1-Click Launching:** **ALL games launch directly from Steam, CrossOver, Whisky, Heroic, Launchpad, or Finder.** You do **NOT** need to use Terminal, write commands, or use custom wrappers to play games.
-> * **Near-Native Performance (95%–100% of Bare-Metal):** Shaders are compiled ahead-of-time directly into native NVIDIA **SASS machine code** by the hardware-level NAK compiler. There is **no runtime emulation lag, no stutter, and no translation penalty**.
+> * **Direct Hardware Execution:** Shaders are compiled ahead-of-time directly into native NVIDIA **SASS machine code** by the hardware-level NAK compiler. There is no software CPU emulation layer.
 > * **Complete Graphics API Coverage:** Native **Metal 3**, **Vulkan 1.3**, **DirectX 11 & 12** (via CrossOver / Whisky / D3DMetal / DXVK), and **OpenGL 4.6** (via Mesa Zink) are hardware-accelerated globally at the macOS system level (`/Library/GPUBundles`).
 
 ---
@@ -26,26 +30,22 @@ Developed by **susanya27** and **GllevnP**.
 
 All titles across all launchers run out-of-the-box with zero configuration:
 
-| Gaming Platform / Category | Examples | How It Launches | Graphics API Used | Performance Target |
+| Gaming Platform / Category | Examples | How It Launches | Graphics API Used | Acceleration Status |
 | :--- | :--- | :---: | :---: | :---: |
-| **Native macOS Metal 3 Titles** | *Death Stranding*, *Resident Evil Village*, *Lies of P*, *No Man's Sky* | Click in Steam / Applications | Native Metal 3 (`NVMTLDriver`) | **95%–100% Native FPS** |
-| **Windows AAA Games (CrossOver / Whisky / GPTK)** | *Cyberpunk 2077*, *Elden Ring*, *Witcher 3*, *Baldur's Gate 3* | Click "Play" in Steam (Windows) | D3D11/D3D12 ➔ Metal 3 / Vulkan | **90%–98% Windows FPS** |
-| **Native macOS Steam Titles** | *Dying Light*, *Metro 2033 Redux*, *Tomb Raider*, *Subnautica* | Click "Play" in Steam (macOS) | Metal / Vulkan / OpenGL | **100% Native FPS** (144Hz+) |
-| **Sandbox & Modded Games** | *Minecraft (Vanilla, Sodium, Iris, VulkanMod)* | Double-click launcher icon | OpenGL 4.6 (Zink) / Vulkan | **300–500+ FPS** |
-| **Pro 3D & Emulation** | *Blender*, *RPCS3*, *Ryujinx*, *Unreal Engine 5* | Standard App Launch | Vulkan 1.3 / Metal 3 Compute | Full GPU Compute Power |
+| **Native macOS Metal 3 Titles** | *Death Stranding*, *Resident Evil Village*, *Lies of P*, *No Man's Sky* | Click in Steam / Applications | Native Metal 3 (`NVMTLDriver`) | Hardware Accelerated |
+| **Windows AAA Games (CrossOver / Whisky / GPTK)** | *Cyberpunk 2077*, *Elden Ring*, *Witcher 3*, *Baldur's Gate 3* | Click "Play" in Steam (Windows) | D3D11/D3D12 ➔ Metal 3 / Vulkan | Hardware Accelerated |
+| **Native macOS Steam Titles** | *Dying Light*, *Metro 2033 Redux*, *Tomb Raider*, *Subnautica* | Click "Play" in Steam (macOS) | Metal / Vulkan / OpenGL | Hardware Accelerated |
+| **Sandbox & Modded Games** | *Minecraft (Vanilla, Sodium, Iris, VulkanMod)* | Double-click launcher icon | OpenGL 4.6 (Zink) / Vulkan | Hardware Accelerated |
+| **Pro 3D & Emulation** | *Blender*, *RPCS3*, *Ryujinx*, *Unreal Engine 5* | Standard App Launch | Vulkan 1.3 / Metal 3 Compute | Compute & Graphics Accelerated |
 
 ---
 
-### 📊 Real-World Gaming Benchmark Results
+### 📊 Real-World Performance & Testing Note
 
-Tested on macOS 15.8.1 Sequoia across multiple GPU generations:
-
-| GPU Model | Generation | *Cyberpunk 2077* (1080p High) | *Dying Light* (Max Settings) | *Minecraft* (16+ Chunks) | Compute Power |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **GTX 1660 SUPER 6GB** | Turing (`sm_75`) | **52–60+ FPS** | **75–90+ FPS** | **164+ FPS** | 1830.3 GFLOPS (+42%) |
-| **RTX 3060 12GB** | Ampere (`sm_86`) | **75–85+ FPS** | **110–130+ FPS** | **280–350+ FPS** | 4200+ GFLOPS |
-| **RTX 4060 / 4060 Ti** | Ada Lovelace (`sm_89`) | **95–115+ FPS** | **144+ FPS** (Maxed) | **350–450+ FPS** | 6800+ GFLOPS |
-| **RTX 5060 / 5060 Ti** | Blackwell (`sm_120`) | **120–140+ FPS** | **165–240+ FPS** | **450–550+ FPS** | 9400+ GFLOPS |
+> [!NOTE]
+> Because actual gaming performance varies widely based on individual system hardware (CPU model, PCIe generation/lanes, RAM speed, and game graphics settings), **we deliberately do not publish synthetic or simulated benchmark numbers**. 
+> 
+> Real-world community benchmarks, telemetry data, and test logs are welcomed on [GitHub Discussions](https://github.com/susanya27/tauri-silicon-driver/discussions) and issue reports.
 
 ---
 
