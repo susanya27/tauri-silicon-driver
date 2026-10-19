@@ -57,15 +57,7 @@ chown -R root:wheel /Library/GPUBundles
 chmod -R 755 /Library/GPUBundles
 info "Installed to /Library/GPUBundles"
 
-# 2. Install Kernel Extensions
-log "Installing GPU kernel extensions..."
-mkdir -p /Library/Extensions
-cp -R "$PAYLOAD/Extensions/"* /Library/Extensions/
-chown -R root:wheel /Library/Extensions/NV*.kext
-chmod -R 755 /Library/Extensions/NV*.kext
-info "Installed NVRM, NVRMFB, NVAccel into /Library/Extensions"
-
-# 3. Multi-generation GSP microcode
+# 2. Multi-generation GSP microcode
 log "Deploying GSP microcode binaries (Turing / Ampere / Ada / Blackwell)..."
 mkdir -p /Users/Shared/nvfw
 cp -R "$PAYLOAD/Users_Shared/nvfw/"* /Users/Shared/nvfw/
@@ -73,7 +65,7 @@ chown -R root:wheel /Users/Shared/nvfw
 chmod -R 755 /Users/Shared/nvfw
 info "Firmware synchronized to /Users/Shared/nvfw"
 
-# 4. Target Architecture & Shader Cache Directory
+# 3. Target Architecture & Shader Cache Directory
 log "Probing GPU model and routing architecture-specific shader cache..."
 GPU_MODEL=$(ioreg -r -c IOPCIDevice -l | awk -F'=' '/"model" =/ {print $2}' | tr -d '<"> ' | head -n 1)
 
@@ -94,10 +86,12 @@ fi
 
 CACHE_TARGET="/Library/Caches/nvmtl-mesa/$ARCH_DIR"
 mkdir -p "$CACHE_TARGET"
-chmod -R 777 /Library/Caches/nvmtl-mesa
+# Set standard sticky bit (1777) so user-level games can write caches securely
+chmod 1777 /Library/Caches/nvmtl-mesa
+chmod -R 775 "$CACHE_TARGET" 2>/dev/null || true
 info "Isolated shader cache path: $CACHE_TARGET"
 
-# 5. Dynamic VRAM Capacity Autotuning
+# 4. Dynamic VRAM Capacity Autotuning
 log "Calculating physical VRAM capacity from IORegistry..."
 VRAM_MB=$(ioreg -r -c IOPCIDevice -l | awk -F'=' '/"VRAM,totalMB"/ {gsub(/[^0-9]/,"",$2); print $2}' | head -n 1)
 if [ -z "$VRAM_MB" ] || [ "$VRAM_MB" -eq 0 ]; then
@@ -134,7 +128,7 @@ if [ -f "$CONF_PATH" ]; then
     sed -i '' "s/^NVMTL_NO_NVENC_HEVC=.*/NVMTL_NO_NVENC_HEVC=0/" "$CONF_PATH"
 fi
 
-# 6. Install CLI Utilities & Watchdog Daemon
+# 5. Install CLI Utilities & Watchdog Daemon
 log "Installing user CLI utilities to /usr/local/bin..."
 mkdir -p /usr/local/bin
 install -m 755 "$SCRIPT_DIR/tauri-smi" /usr/local/bin/tauri-smi
@@ -149,19 +143,31 @@ chown root:wheel /Library/LaunchDaemons/com.taurisilicon.watchdog.plist
 launchctl load -w /Library/LaunchDaemons/com.taurisilicon.watchdog.plist 2>/dev/null || true
 info "Registered background watchdog service"
 
-# 7. Configure OpenCore EFI
-log "Running OpenCore EFI boot-arg configurator..."
-python3 "$SCRIPT_DIR/patch_opencore.py" || warn "OpenCore configuration returned non-zero (non-fatal)"
+# 6. Configure OpenCore EFI & Kext Injection (Single-Injection Strategy)
+log "Configuring bootloader and injecting GPU kernel extensions..."
+python3 "$SCRIPT_DIR/patch_opencore.py"
+OC_STATUS=$?
 
-# 8. Rebuild Auxiliary Kernel Collections
-log "Rebuilding kernel extension collections..."
-if command -v kmutil >/dev/null 2>&1; then
-    kmutil install --volume-root / --allow-missing-kdk --update-all || kmutil install --volume-root / --update-all || true
+if [ "$OC_STATUS" -eq 0 ]; then
+    info "Kernel extensions injected cleanly via OpenCore EFI (EFI/OC/Kexts)."
+    info "Skipping /Library/Extensions to prevent duplicate kext injection panics."
+else
+    log "Staging kernel extensions into /Library/Extensions as system fallback..."
+    mkdir -p /Library/Extensions
+    cp -R "$PAYLOAD/Extensions/"* /Library/Extensions/
+    chown -R root:wheel /Library/Extensions/NV*.kext
+    chmod -R 755 /Library/Extensions/NV*.kext
+    info "Installed NVRM, NVRMFB, NVAccel into /Library/Extensions"
+
+    log "Rebuilding auxiliary kernel collections..."
+    if command -v kmutil >/dev/null 2>&1; then
+        kmutil install --volume-root / --allow-missing-kdk --update-all || kmutil install --volume-root / --update-all || true
+    fi
+    if command -v kextcache >/dev/null 2>&1; then
+        kextcache -i / || true
+    fi
+    info "Kernel collections updated"
 fi
-if command -v kextcache >/dev/null 2>&1; then
-    kextcache -i / || true
-fi
-info "Kernel collections updated"
 
 printf "\n${GREEN}${BOLD}==========================================================${RESET}\n"
 printf "${GREEN}${BOLD}✔ Tauri Silicon Driver installed successfully!           ${RESET}\n"

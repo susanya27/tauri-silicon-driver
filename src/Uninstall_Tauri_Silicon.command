@@ -43,6 +43,10 @@ for vol in /Volumes/*; do
             cp -f "$latest" "$oc_dir/config.plist"
             FOUND_BACKUP=1
         fi
+        if [ -d "$oc_dir/Kexts" ]; then
+            rm -rf "$oc_dir/Kexts/NVRM.kext" "$oc_dir/Kexts/NVRMFB.kext" "$oc_dir/Kexts/NVAccel.kext" "$oc_dir/Kexts/NVRMAGDC.kext"
+            printf "[+] Removed injected kexts from %s/Kexts\n" "$oc_dir"
+        fi
     fi
 done
 

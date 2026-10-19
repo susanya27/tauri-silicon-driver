@@ -78,42 +78,73 @@ def success(msg):
 def warn(msg):
     print(f"[!] {msg}")
 
-def mount_efi_partitions():
-    """Mount ONLY the primary internal boot drive EFI system partition, protecting USB rescue drives."""
+def find_and_mount_primary_efi():
+    """Mount ONLY the primary internal boot drive EFI system partition, strictly ignoring USB/rescue drives."""
     try:
-        # Identify the root boot device
         root_info = subprocess.check_output(["diskutil", "info", "/"], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
-        boot_disk = None
+        disk_id = None
         for line in root_info.splitlines():
-            if "Part of Whole:" in line or "Device Identifier:" in line:
-                boot_disk = line.split(":")[-1].strip()
+            if "Device Identifier:" in line or "Part of Whole:" in line:
+                disk_id = line.split(":")[-1].strip()
                 break
 
-        # Find the parent disk (e.g. disk0 from disk0s2)
-        parent_disk = "disk0"
-        if boot_disk:
-            import re
-            m = re.match(r"(disk\d+)", boot_disk)
+        physical_disk = None
+        if disk_id:
+            m = re.match(r"(disk\d+)", disk_id)
             if m:
-                parent_disk = m.group(1)
+                container_id = m.group(1)
+                try:
+                    c_info = subprocess.check_output(["diskutil", "info", container_id], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
+                    for line in c_info.splitlines():
+                        if "APFS Physical Store:" in line or "Physical Store:" in line:
+                            ps = line.split(":")[-1].strip()
+                            pm = re.match(r"(disk\d+)", ps)
+                            if pm:
+                                physical_disk = pm.group(1)
+                                break
+                except Exception:
+                    pass
+                if not physical_disk:
+                    physical_disk = container_id
 
-        raw = subprocess.check_output(["diskutil", "list", parent_disk], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
+        if not physical_disk:
+            physical_disk = "disk0"
+
+        raw = subprocess.check_output(["diskutil", "list", physical_disk], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
     except Exception:
-        return
+        return None
 
     for line in raw.splitlines():
         if "EFI" in line:
             parts = line.strip().split()
             disk_id = parts[-1]
             if disk_id.startswith("disk"):
-                # Verify that it is an internal disk before mounting
                 try:
                     info_out = subprocess.check_output(["diskutil", "info", disk_id], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
                     if "Internal:" in info_out and "No" in info_out:
                         continue # Skip external / USB rescue drives!
                 except Exception:
                     pass
+
+                # Check if already mounted
+                for l in info_out.splitlines():
+                    if "Mount Point:" in l:
+                        mp = l.split(":", 1)[1].strip()
+                        if mp and os.path.isdir(mp):
+                            return mp
+
+                # Attempt mount
                 subprocess.run(["diskutil", "mount", disk_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                try:
+                    info_after = subprocess.check_output(["diskutil", "info", disk_id], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
+                    for l in info_after.splitlines():
+                        if "Mount Point:" in l:
+                            mp = l.split(":", 1)[1].strip()
+                            if mp and os.path.isdir(mp):
+                                return mp
+                except Exception:
+                    pass
+    return None
 
 def patch_plist(config_path, kexts_payload_dir=None, dry_run=False):
     """Surgically modifies OpenCore config.plist."""
@@ -245,24 +276,18 @@ def main():
     kext_payload = os.path.join(here, "payload", "Extensions")
 
     if args.config:
-        patch_plist(args.config, kext_payload, args.dry_run)
-        return
+        ok = patch_plist(args.config, kext_payload, args.dry_run)
+        sys.exit(0 if ok else 1)
 
-    mount_efi_partitions()
+    efi_mount = find_and_mount_primary_efi()
+    if efi_mount:
+        candidate = os.path.join(efi_mount, "EFI", "OC", "config.plist")
+        if os.path.isfile(candidate):
+            ok = patch_plist(candidate, kext_payload, args.dry_run)
+            sys.exit(0 if ok else 1)
 
-    targets = []
-    if os.path.exists("/Volumes"):
-        for vol in os.listdir("/Volumes"):
-            candidate = os.path.join("/Volumes", vol, "EFI", "OC", "config.plist")
-            if os.path.isfile(candidate):
-                targets.append(candidate)
-
-    if not targets:
-        info("No active OpenCore EFI volumes found. Kernel extensions will load via /Library/Extensions.")
-        return
-
-    for cfg in targets:
-        patch_plist(cfg, kext_payload, args.dry_run)
+    info("No active OpenCore EFI found on internal boot drive. System extensions will fallback to /Library/Extensions.")
+    sys.exit(2)
 
 if __name__ == "__main__":
     main()

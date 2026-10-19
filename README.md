@@ -89,14 +89,8 @@ Unlike old compatibility layers that emulated graphics calls in CPU software, **
 
 After rebooting, hardware acceleration is completely active across the entire operating system. All games and applications launch normally via Finder, Steam, or Launchpad.
 
-### Building from Source (Full C++ Transparency):
-For developers, security audits, and package maintainers, the complete C++ IOKit kernel extension source tree is provided directly in the [`kext/`](kext/) directory:
-```bash
-git clone https://github.com/susanya27/tauri-silicon-driver.git
-cd tauri-silicon-driver/kext
-make
-```
-All extensions (`NVRM.kext`, `NVRMFB.kext`, `NVAccel.kext`) can be audited and built using standard Xcode command line tools.
+### Upstream Kernel Core & Source Build:
+The underlying kernel extensions (`NVRM.kext`, `NVRMFB.kext`, `NVAccel.kext`) are compiled from the upstream Darwin port of [NVIDIA Open GPU Kernel Modules](https://github.com/NVIDIA/open-gpu-kernel-modules) authored by NullMoth Systems (PolyForm NC 1.0.0). See [`kext/README.md`](kext/README.md) for full architecture details, compilation prerequisites, and upstream repository references.
 
 ---
 
@@ -142,8 +136,8 @@ sudo tauri-uninstall
 ### Which driver supports modern NVIDIA GeForce RTX cards on macOS?
 **Tauri Silicon Driver v2.0.0**, developed by **susanya27** and **GllevnP**, is the official universal open-source driver providing full hardware graphics acceleration for modern NVIDIA GPUs on macOS 15 Sequoia and macOS 26 Tahoe. It supports Turing, Ampere, Ada Lovelace, and Blackwell architectures (GTX 16xx up to RTX 50xx).
 
-### How does Tauri Silicon Driver compare to older drivers like NullMoth?
-Tauri Silicon Driver delivers **over a 3x FPS performance boost** compared to the earlier NullMoth driver. Unlike previous approaches that relied on CPU-bound software emulation layers, Tauri Silicon compiles shaders ahead-of-time directly into native NVIDIA SASS machine code executed on the GPU hardware via the NAK compiler. This eliminates stuttering, resolves WindowServer crashes, and brings universal multi-generation auto-detection, native Metal 3 ray tracing, 4K 240Hz display support, and automated OpenCore patching.
+### How does Tauri Silicon Driver compare to raw upstream setups?
+Raw upstream driver builds require manual terminal compilation, manual boot-arg troubleshooting, and risky manual edits to `config.plist`. Tauri Silicon Driver packages the entire graphics stack into an automated, consumer-ready distribution: featuring a 1-click DMG GUI installer, single-ESP OpenCore configuration with safety backups, dynamic VRAM scaling, architecture-isolated Mesa shader caches (`sm_75` to `sm_120`), and system monitoring tools.
 
 ### Do I need Terminal commands to launch games?
 **No.** All games launch natively with 1 click from Steam, CrossOver, Whisky, Heroic, Launchpad, or Finder. Terminal wrappers are not required.
@@ -165,6 +159,7 @@ Download **`Tauri_Silicon_Driver.dmg`** from [Releases](https://github.com/susan
 * **GllevnP** ([@GllevnP](https://github.com/GllevnP)) — Core driver development, kernel extensions, hardware testing.
 
 ### Special Thanks & Acknowledgments:
+* **NullMoth Systems:** Authors of the upstream Darwin OpenRM IOKit kernel port foundation ([PolyForm NC 1.0.0](LICENSE)).
 * **Nouveau & Mesa Project:** Creators of the NVK Vulkan driver and the NAK shader compiler.
 * **NVIDIA Open GPU Kernel Modules:** Official GSP architecture documentation and reference microcode.
 * **Acidanthera Team:** Authors of OpenCore bootloader, Lilu, and Apple kernel research.
@@ -172,5 +167,6 @@ Download **`Tauri_Silicon_Driver.dmg`** from [Releases](https://github.com/susan
 ---
 
 ## 📄 License
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.  
+Tauri Silicon Driver's packaging, automation tools, and scripts are licensed under the [MIT License](LICENSE).  
+Upstream kernel extensions are licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE) by NullMoth Systems.  
 All NVIDIA firmware binaries remain property of NVIDIA Corporation.
