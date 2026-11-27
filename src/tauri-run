@@ -1,34 +1,109 @@
 #!/bin/bash
 #
-# tauri-run: Launch any game or app via the Tauri Silicon Vulkan/Zink graphics pipeline.
+# tauri-run: Launch a game or app with Tauri Silicon GPU pipeline & Mesa Zink.
 #
 
 set -e
 
-if [ $# -eq 0 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
-    cat << 'EOF'
-Usage: tauri-run <executable> [arguments...]
+USE_ZINK=1
+LEGACY_MALLOC=0
 
-Runs a graphics application or OpenGL game directly on top of the
-Tauri Silicon Mesa Zink / Vulkan translation stack.
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            cat << 'EOF'
+Usage: tauri-run [--no-zink] [--legacy-malloc] <executable_or_app> [arguments...]
+
+Runs a graphics application or OpenGL/Vulkan game with the Tauri Silicon
+driver environment (async queues, host-import, and architecture shader cache).
+
+Options:
+  --no-zink        Do not force Mesa Zink OpenGL-over-Vulkan (for native Metal/Vulkan apps)
+  --legacy-malloc  Set MallocNanoZone=0 (prevents nanov2_malloc crashes in older macOS games)
 
 Examples:
-  tauri-run ./MyVulkanGame
-  tauri-run /Applications/Blender.app/Contents/MacOS/Blender
+  tauri-run /Applications/Blender.app
+  tauri-run --legacy-malloc "/Volumes/Games/Dying Light/DyingLightGame.app"
+  tauri-run --no-zink ./MyVulkanApp
 EOF
-    exit 0
+            exit 0
+            ;;
+        --no-zink)
+            USE_ZINK=0
+            shift
+            ;;
+        --legacy-malloc)
+            LEGACY_MALLOC=1
+            shift
+            ;;
+        --)
+            shift
+            break
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+if [ $# -eq 0 ]; then
+    echo "Error: missing executable or .app path. Run 'tauri-run --help' for usage." >&2
+    exit 1
+fi
+
+# Load active driver configuration (includes detected arch cache_sm* & async flags)
+CONF_PATH="/Library/GPUBundles/nvmtl/nvrm610.conf"
+if [ -f "$CONF_PATH" ]; then
+    while IFS='=' read -r key val || [ -n "$key" ]; do
+        key="$(printf '%s' "$key" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+        val="$(printf '%s' "$val" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+        [ -z "$key" ] && continue
+        case "$key" in
+            \#*) continue ;;
+            NVMTL_*|NVRM_*|NVK_*|MESA_*|NAK_*)
+                export "$key=$val"
+                ;;
+        esac
+    done < "$CONF_PATH"
 fi
 
 # Vulkan loader and ICD setup
 export VK_ICD_FILENAMES="/Library/GPUBundles/nvmtl/nvk_icd.json"
 export DYLD_FALLBACK_LIBRARY_PATH="/Library/GPUBundles/nvmtl:${DYLD_FALLBACK_LIBRARY_PATH:-}"
+export MESA_SHADER_CACHE_DIR="${MESA_SHADER_CACHE_DIR:-/Library/Caches/nvmtl-mesa}"
+export MESA_SHADER_CACHE_MAX_SIZE="${MESA_SHADER_CACHE_MAX_SIZE:-4G}"
+export NVMTL_NVK_MESSAGES="${NVMTL_NVK_MESSAGES:-0}"
 
-# Mesa Zink OpenGL-over-Vulkan routing
-export MESA_LOADER_DRIVER_OVERRIDE="zink"
-export GALLIUM_DRIVER="zink"
-export LIBGL_ALWAYS_SOFTWARE="0"
-export MESA_GL_VERSION_OVERRIDE="4.6"
-export MESA_GLSL_VERSION_OVERRIDE="460"
-export MESA_SHADER_CACHE_DIR="/Library/Caches/nvmtl-mesa"
+if [ "$USE_ZINK" -eq 1 ]; then
+    export MESA_LOADER_DRIVER_OVERRIDE="zink"
+    export GALLIUM_DRIVER="zink"
+    export LIBGL_ALWAYS_SOFTWARE="0"
+    export MESA_GL_VERSION_OVERRIDE="4.6"
+    export MESA_GLSL_VERSION_OVERRIDE="460"
+fi
 
-exec "$@"
+if [ "$LEGACY_MALLOC" -eq 1 ]; then
+    export MallocNanoZone=0
+fi
+
+TARGET="${1%/}"
+shift
+
+# Resolve .app bundle directory to its Mach-O executable
+if [ -d "$TARGET" ] && [ -f "$TARGET/Contents/Info.plist" ]; then
+    EXEC_NAME=$(python3 - "$TARGET/Contents/Info.plist" << 'PYEOF'
+import plistlib, sys
+with open(sys.argv[1], "rb") as fp:
+    info = plistlib.load(fp)
+print(info.get("CFBundleExecutable", ""))
+PYEOF
+)
+    if [ -n "$EXEC_NAME" ] && [ -x "$TARGET/Contents/MacOS/$EXEC_NAME" ]; then
+        TARGET="$TARGET/Contents/MacOS/$EXEC_NAME"
+    else
+        echo "Error: could not resolve executable inside app bundle: $TARGET" >&2
+        exit 1
+    fi
+fi
+
+exec "$TARGET" "$@"

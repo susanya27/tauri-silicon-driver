@@ -145,18 +145,27 @@ flowchart TD
 Конфигурационный файл [`/Library/GPUBundles/nvmtl/nvrm610.conf`](file:///Library/GPUBundles/nvmtl/nvrm610.conf) тонко настраивает поведение чипа и памяти:
 
 ```ini
-# HyperMoth High-Performance Silicon Configuration for macOS Sequoia & Tahoe
+# HyperMoth / Tauri Silicon High-Performance Configuration for macOS Sequoia & Tahoe
 NVMTL_VRAM_WS_NONIMAGE_MB=512
 NVMTL_VRAM_HEADROOM_MB=256
+NVMTL_SHARED_VRAM_BUDGET_MB=1024
 NVMTL_RES2_WS=1
 NVMTL_GSUB_HOSTPTR_LIFT=1
 NVMTL_NAK_ARR_SCRATCH=0
 NVMTL_SHARED_POOL_VRAM=1
 NVMTL_SHARED_VRAM=1
 NVMTL_ASYNC_COMMIT=1
+NVMTL_ASYNC_TEX_UPLOAD=1
+NVMTL_DESC_BATCH=1
+NVMTL_DONTCARE_CLEARS=1
+NVMTL_NVK_MESSAGES=0
+NVMTL_NO_NVENC=0
+NVMTL_NO_NVENC_HEVC=0
 NVRM_ASYNC=1
 NVK_HOST_IMPORT=1
-MESA_SHADER_CACHE_DIR=/Library/Caches/nvmtl-mesa
+NVK_L2_TAIL=1
+MESA_SHADER_CACHE_DIR=/Library/Caches/nvmtl-mesa/cache_sm75
+MESA_SHADER_CACHE_MAX_SIZE=4G
 ```
 
 ### Ключевые параметры ускорения:

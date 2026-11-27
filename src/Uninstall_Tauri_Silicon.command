@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Tauri Silicon Driver — Emergency Recovery & Uninstaller
-# Restores original OpenCore EFI configuration and removes graphics kexts.
+# Mounts internal EFI, restores original OpenCore config.plist, and removes graphics kexts.
 #
 
 set -u
@@ -19,9 +19,9 @@ cat << 'EOF'
 ==========================================================
 
 This utility will safely:
-  1. Restore your original OpenCore config.plist from backup
-  2. Remove NVRM, NVRMFB, NVAccel from /Library/Extensions
-  3. Remove GPUBundles, GSP firmware, and watchdog daemons
+  1. Mount internal EFI and restore original OpenCore config.plist
+  2. Remove NVRM, NVRMFB, NVRMAGDC, NVAccel kexts
+  3. Remove GPUBundles, GSP firmware, LaunchAgent, and watchdog
   4. Rebuild macOS kernel collections for a clean reboot
 
 EOF
@@ -32,15 +32,41 @@ if [[ ! "$CONFIRM" =~ ^[Yy]$ ]]; then
     exit 0
 fi
 
-printf "\n[*] Looking for OpenCore EFI backups...\n"
+printf "\n[*] Mounting internal EFI partitions and searching for OpenCore backups...\n"
+python3 - << 'PYEOF'
+import os, re, subprocess
+
+try:
+    raw = subprocess.check_output(["diskutil", "list"], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
+except Exception:
+    raw = ""
+
+for line in raw.splitlines():
+    if "EFI" in line:
+        parts = line.strip().split()
+        if parts and re.match(r"^disk\d+s\d+$", parts[-1]):
+            disk_id = parts[-1]
+            info_out = subprocess.check_output(["diskutil", "info", disk_id], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
+            if re.search(r"Internal:\s+No\b", info_out):
+                continue
+            if "Mount Point:" not in info_out or re.search(r"Mount Point:\s*$", info_out, re.M):
+                subprocess.run(["diskutil", "mount", disk_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PYEOF
+
 FOUND_BACKUP=0
 for vol in /Volumes/*; do
     oc_dir="$vol/EFI/OC"
     if [ -d "$oc_dir" ]; then
-        latest=$(ls -t "$oc_dir"/config.plist.backup-tauri-* 2>/dev/null | head -n 1 || true)
-        if [ -n "$latest" ] && [ -f "$latest" ]; then
-            printf "[+] Restoring backup: %s -> %s/config.plist\n" "$(basename "$latest")" "$oc_dir"
-            cp -f "$latest" "$oc_dir/config.plist"
+        restore_src=""
+        if [ -f "$oc_dir/config.plist.backup-tauri-original" ]; then
+            restore_src="$oc_dir/config.plist.backup-tauri-original"
+        else
+            restore_src=$(ls -tr "$oc_dir"/config.plist.backup-tauri-* 2>/dev/null | head -n 1 || true)
+        fi
+
+        if [ -n "$restore_src" ] && [ -f "$restore_src" ]; then
+            printf "[+] Restoring backup: %s -> %s/config.plist\n" "$(basename "$restore_src")" "$oc_dir"
+            cp -f "$restore_src" "$oc_dir/config.plist"
             FOUND_BACKUP=1
         fi
         if [ -d "$oc_dir/Kexts" ]; then
@@ -54,8 +80,14 @@ if [ "$FOUND_BACKUP" -eq 0 ]; then
     printf "[!] No config.plist backup files found on mounted volumes.\n"
 fi
 
-printf "[*] Stopping background services...\n"
-launchctl unload /Library/LaunchDaemons/com.taurisilicon.watchdog.plist 2>/dev/null || true
+printf "[*] Stopping background services and GUI LaunchAgent...\n"
+CONSOLE_UID=$(stat -f %u /dev/console 2>/dev/null || echo "")
+if [ -n "$CONSOLE_UID" ] && [ "$CONSOLE_UID" -ne 0 ]; then
+    launchctl bootout "gui/$CONSOLE_UID" /Library/LaunchAgents/com.taurisilicon.env.plist 2>/dev/null || true
+fi
+rm -f /Library/LaunchAgents/com.taurisilicon.env.plist
+
+launchctl bootout system /Library/LaunchDaemons/com.taurisilicon.watchdog.plist 2>/dev/null || launchctl unload /Library/LaunchDaemons/com.taurisilicon.watchdog.plist 2>/dev/null || true
 rm -f /Library/LaunchDaemons/com.taurisilicon.watchdog.plist
 rm -f /var/log/tauri-silicon-watchdog.log
 
