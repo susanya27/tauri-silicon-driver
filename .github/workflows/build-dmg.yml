@@ -1,0 +1,60 @@
+name: Build and Replace Release DMG
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-dmg:
+    runs-on: macos-15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Download existing v2.0.0 DMG
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/old_dmg
+          gh release download v2.0.0 -p "Tauri_Silicon_Driver.dmg" -D /tmp/old_dmg
+
+      - name: Extract, update scripts from main, and rebuild DMG
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/mnt /tmp/new_dmg_root
+          hdiutil attach /tmp/old_dmg/Tauri_Silicon_Driver.dmg -nobrowse -readonly -mountpoint /tmp/mnt
+          cp -a /tmp/mnt/. /tmp/new_dmg_root/
+          hdiutil detach /tmp/mnt
+
+          # Locate install.sh inside the extracted DMG (e.g. .app/Contents/Resources/ or root)
+          TARGET_INSTALL=$(find /tmp/new_dmg_root -maxdepth 5 -name "install.sh" -print -quit)
+          if [ -z "$TARGET_INSTALL" ]; then
+            echo "Could not find install.sh inside existing DMG"
+            find /tmp/new_dmg_root -maxdepth 4
+            exit 1
+          fi
+          TARGET_DIR=$(dirname "$TARGET_INSTALL")
+          echo "Updating scripts in: $TARGET_DIR"
+
+          for f in install.sh patch_opencore.py tauri-run tauri-smi tauri-env.sh tauri-watchdog.sh tauri-uninstall Uninstall_Tauri_Silicon.command; do
+            install -m 755 "$GITHUB_WORKSPACE/src/$f" "$TARGET_DIR/$f"
+          done
+          for f in com.taurisilicon.watchdog.plist com.taurisilicon.env.plist; do
+            install -m 644 "$GITHUB_WORKSPACE/src/$f" "$TARGET_DIR/$f"
+          done
+
+          # Also update Uninstall_Tauri_Silicon.command if placed at DMG root
+          if [ -f "/tmp/new_dmg_root/Uninstall_Tauri_Silicon.command" ]; then
+            install -m 755 "$GITHUB_WORKSPACE/src/Uninstall_Tauri_Silicon.command" "/tmp/new_dmg_root/Uninstall_Tauri_Silicon.command"
+          fi
+
+          hdiutil create -volname "Tauri Silicon Driver" -srcfolder /tmp/new_dmg_root -ov -format UDZO /tmp/Tauri_Silicon_Driver.dmg
+          shasum -a 256 /tmp/Tauri_Silicon_Driver.dmg
+
+      - name: Replace Tauri_Silicon_Driver.dmg in v2.0.0 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v2.0.0 /tmp/Tauri_Silicon_Driver.dmg --clobber
